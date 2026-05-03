@@ -27,21 +27,30 @@ namespace ImmiRank.Data.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
+                        .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("Label")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("label");
 
                     b.Property<DateOnly>("ReleaseDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("release_date");
 
                     b.Property<DateTimeOffset>("ScrapedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scraped_at");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_eoi_rounds");
 
-                    b.ToTable("EoiRounds");
+                    b.HasIndex("ReleaseDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_eoi_rounds_release_date");
+
+                    b.ToTable("eoi_rounds", (string)null);
                 });
 
             modelBuilder.Entity("ImmiRank.Data.Entities.InvitationRound", b =>
@@ -49,57 +58,74 @@ namespace ImmiRank.Data.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
+                        .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("AnzscoCode")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("anzsco_code");
 
                     b.Property<int>("CutoffScore")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("cutoff_score");
 
                     b.Property<int>("InvitationsIssued")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("invitations_issued");
 
                     b.Property<Guid>("RoundId")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("round_id");
 
                     b.Property<string>("State")
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("state");
 
                     b.Property<string>("VisaType")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("visa_type");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_invitation_rounds");
 
                     b.HasIndex("RoundId", "VisaType", "AnzscoCode", "State")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_invitation_rounds_round_id_visa_type_anzsco_code_state");
 
-                    b.ToTable("InvitationRounds");
+                    b.ToTable("invitation_rounds", (string)null);
                 });
 
             modelBuilder.Entity("ImmiRank.Data.Entities.Occupation", b =>
                 {
                     b.Property<string>("Code")
-                        .HasColumnType("text");
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("code");
 
                     b.Property<bool>("OnMltssl")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_mltssl");
 
                     b.Property<bool>("OnStsol")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_stsol");
 
                     b.Property<int>("SkillLevel")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("skill_level");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("title");
 
-                    b.HasKey("Code");
+                    b.HasKey("Code")
+                        .HasName("pk_occupations");
 
-                    b.ToTable("Occupations");
+                    b.ToTable("occupations", (string)null);
                 });
 
             modelBuilder.Entity("ImmiRank.Data.Entities.PoolSnapshot", b =>
@@ -107,34 +133,44 @@ namespace ImmiRank.Data.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
+                        .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("AnzscoCode")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("anzsco_code");
 
                     b.Property<int>("EoiCount")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("eoi_count");
 
                     b.Property<Guid>("RoundId")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("round_id");
 
                     b.Property<int>("ScoreBand")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("score_band");
 
                     b.Property<string>("State")
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("state");
 
                     b.Property<string>("VisaType")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("visa_type");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_pool_snapshots");
 
                     b.HasIndex("RoundId", "VisaType", "AnzscoCode", "ScoreBand", "State")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_pool_snapshots_round_id_visa_type_anzsco_code_score_band_st");
 
-                    b.ToTable("PoolSnapshots");
+                    b.ToTable("pool_snapshots", (string)null);
                 });
 
             modelBuilder.Entity("ImmiRank.Data.Entities.InvitationRound", b =>
@@ -143,7 +179,8 @@ namespace ImmiRank.Data.Migrations
                         .WithMany("InvitationRounds")
                         .HasForeignKey("RoundId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_invitation_rounds_eoi_rounds_round_id");
 
                     b.Navigation("Round");
                 });
@@ -154,7 +191,8 @@ namespace ImmiRank.Data.Migrations
                         .WithMany("PoolSnapshots")
                         .HasForeignKey("RoundId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_pool_snapshots_eoi_rounds_round_id");
 
                     b.Navigation("Round");
                 });
