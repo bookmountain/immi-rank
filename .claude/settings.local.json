@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/Users/book/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.7/skills/brainstorming/scripts/start-server.sh *)",
+      "WebFetch(domain:immi.homeaffairs.gov.au)",
+      "WebFetch(domain:api.dynamic.reports.employment.gov.au)",
+      "WebSearch",
+      "WebFetch(domain:smartvisaguide.com)",
+      "WebFetch(domain:cdraustraliawriter.com)",
+      "WebFetch(domain:www.anzscosearch.com)",
+      "Bash(git init *)",
+      "Bash(git branch *)",
+      "Bash(mkdir -p /Users/book/Projects/immi-rank/backend/src /Users/book/Projects/immi-rank/backend/tests)",
+      "Bash(dotnet new *)",
+      "Bash(dotnet sln *)",
+      "Bash(dotnet add *)",
+      "Bash(docker compose up *)",
+      "Bash(docker compose ps *)",
+      "Bash(dotnet build *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git *)"
+    ]
+  }
+}
