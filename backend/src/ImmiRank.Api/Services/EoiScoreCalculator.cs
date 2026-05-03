@@ -12,7 +12,7 @@ public class EoiScoreCalculator
         return test.TestType switch
         {
             EnglishTestType.PTE when min >= 79 => EnglishLevel.Superior,
-            EnglishTestType.PTE when min >= 64 => EnglishLevel.Proficient,
+            EnglishTestType.PTE when min >= 65 => EnglishLevel.Proficient,
             EnglishTestType.PTE when min >= 50 => EnglishLevel.Competent,
             EnglishTestType.IELTS when min >= 8  => EnglishLevel.Superior,
             EnglishTestType.IELTS when min >= 7  => EnglishLevel.Proficient,
