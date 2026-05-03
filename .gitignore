@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+.DS_Store
+frontend/node_modules/
+frontend/dist/
+.superpowers/
+*.env
+appsettings.Development.json
