@@ -3,6 +3,7 @@ using Elastic.Transport;
 using Hangfire;
 using Hangfire.PostgreSql;
 using ImmiRank.Api.Hubs;
+using ImmiRank.Api.Jobs;
 using ImmiRank.Api.Services;
 using ImmiRank.Data;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ builder.Services.AddScoped<OccupationSearchService>();
 builder.Services.AddScoped<EoiScoreCalculator>();
 builder.Services.AddScoped<PoolRankingService>();
 builder.Services.AddScoped<PoolCacheService>();
+builder.Services.AddScoped<SkillSelectScraperJob>();
 
 // Hangfire
 // Note: Hangfire.PostgreSql 1.21.1 doesn't expose connection string in the lambda overload.
@@ -53,5 +55,18 @@ app.UseCors();
 app.MapControllers();
 app.MapHub<EoiScoreHub>("/hubs/eoi-score");
 app.UseHangfireDashboard("/hangfire");
+
+app.Services.GetRequiredService<IRecurringJobManager>()
+    .AddOrUpdate<SkillSelectScraperJob>(
+        "skillselect-monthly-scrape",
+        job => job.RunAsync(),
+        Cron.Monthly(1)); // 1st of each month
+
+// Admin endpoint to manually trigger scrape
+app.MapPost("/admin/scrape", (IBackgroundJobClient jobs) =>
+{
+    var jobId = jobs.Enqueue<SkillSelectScraperJob>(j => j.RunAsync());
+    return Results.Ok(new { jobId });
+});
 
 app.Run();
