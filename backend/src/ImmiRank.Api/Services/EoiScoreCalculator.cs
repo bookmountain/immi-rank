@@ -20,11 +20,13 @@ public class EoiScoreCalculator
         var total = agePoints + englishPoints + educationPoints + specialistPoints
                   + auStudyPoints + pyPoints + naatiPoints + workPoints + partnerPoints;
 
+        var ageWarning = AgeWarning(p.Age);
+
         return new EoiScoreResult(
             total,
             new EoiScoreBreakdown(agePoints, englishPoints, educationPoints, specialistPoints,
                 auStudyPoints, pyPoints, naatiPoints, workPoints, partnerPoints),
-            AgeWarning(p.Age)
+            ageWarning
         );
     }
 

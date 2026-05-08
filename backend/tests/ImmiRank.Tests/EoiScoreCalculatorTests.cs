@@ -122,6 +122,12 @@ public class EoiScoreCalculatorTests
         EoiScoreCalculator.PartnerPoints(PartnerStatus.HasPartner, details).Should().Be(0);
     }
 
+    [Fact]
+    public void PartnerPoints_HasPartnerNullDetails_Returns0()
+    {
+        EoiScoreCalculator.PartnerPoints(PartnerStatus.HasPartner, null).Should().Be(0);
+    }
+
     // --- Full profile ---
 
     [Fact]
