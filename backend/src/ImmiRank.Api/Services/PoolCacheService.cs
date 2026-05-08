@@ -42,7 +42,7 @@ public class PoolCacheService(IConnectionMultiplexer redis, AppDbContext db)
         await _cache.KeyDeleteAsync("latest_round_id");
     }
 
-    private async Task<Guid?> GetLatestRoundIdAsync()
+    public async Task<Guid?> GetLatestRoundIdAsync()
     {
         var cached = await _cache.StringGetAsync("latest_round_id");
         if (cached.HasValue && Guid.TryParse(cached, out var id)) return id;
