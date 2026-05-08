@@ -31,8 +31,10 @@ builder.Services.AddScoped<PoolRankingService>();
 builder.Services.AddScoped<PoolCacheService>();
 
 // Hangfire
+// Note: Hangfire.PostgreSql 1.21.1 doesn't expose connection string in the lambda overload.
+// Using the deprecated string overload for now with Postgres connection string.
 builder.Services.AddHangfire(hf =>
-    hf.UsePostgreSqlStorage(cfg["Hangfire:ConnectionString"]));
+    hf.UsePostgreSqlStorage(cfg.GetConnectionString("Postgres")));
 builder.Services.AddHangfireServer();
 
 // SignalR
