@@ -19,7 +19,18 @@
       "Bash(dotnet build *)",
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
-      "Bash(git *)"
+      "Bash(git *)",
+      "Bash(dotnet tool *)",
+      "Bash(export PATH=\"$PATH:/Users/book/.dotnet/tools\")",
+      "Bash(dotnet ef *)",
+      "Bash(docker exec immi-rank-postgres-1 *)",
+      "Bash(PGPASSWORD=immirank psql *)",
+      "Bash(psql \"Host=localhost;Database=immirank;Username=immirank;Password=immirank\" -c \"\\\\dt\")",
+      "Bash(docker compose *)",
+      "Bash(PGPASSWORD=immirank docker exec immi-rank-postgres-1 *)",
+      "Bash(docker exec *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet list *)"
     ]
   }
 }

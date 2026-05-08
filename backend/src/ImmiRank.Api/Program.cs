@@ -1,44 +1,55 @@
-var builder = WebApplication.CreateBuilder(args);
+using Elastic.Clients.Elasticsearch;
+using Elastic.Transport;
+using Hangfire;
+using Hangfire.PostgreSql;
+using ImmiRank.Api.Hubs;
+using ImmiRank.Api.Services;
+using ImmiRank.Data;
+using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 
-// Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+var builder = WebApplication.CreateBuilder(args);
+var cfg = builder.Configuration;
+
+// Database
+builder.Services.AddDbContext<AppDbContext>(opt =>
+    opt.UseNpgsql(cfg.GetConnectionString("Postgres")));
+
+// Redis
+builder.Services.AddSingleton<IConnectionMultiplexer>(
+    ConnectionMultiplexer.Connect(cfg.GetConnectionString("Redis")!));
+
+// Elasticsearch
+builder.Services.AddSingleton(_ =>
+    new ElasticsearchClient(new ElasticsearchClientSettings(
+        new Uri(cfg["Elasticsearch:Url"]!))));
+builder.Services.AddScoped<OccupationSearchService>();
+
+// Services
+builder.Services.AddScoped<EoiScoreCalculator>();
+builder.Services.AddScoped<PoolRankingService>();
+builder.Services.AddScoped<PoolCacheService>();
+
+// Hangfire
+builder.Services.AddHangfire(hf =>
+    hf.UsePostgreSqlStorage(cfg["Hangfire:ConnectionString"]));
+builder.Services.AddHangfireServer();
+
+// SignalR
+builder.Services.AddSignalR();
+
+builder.Services.AddControllers();
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins("http://localhost:5173")
+     .AllowAnyHeader()
+     .AllowAnyMethod()
+     .AllowCredentials()));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-
-app.UseHttpsRedirection();
-
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast")
-.WithOpenApi();
+app.UseCors();
+app.MapControllers();
+app.MapHub<EoiScoreHub>("/hubs/eoi-score");
+app.UseHangfireDashboard("/hangfire");
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
