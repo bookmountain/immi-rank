@@ -12,5 +12,5 @@ public record PoolRankResult(
     int? LastInvitationsIssued,
     DateOnly? LastRoundDate,
     bool WouldHaveBeenInvited,
-    IList<ScoreBandData> Bands
+    IReadOnlyList<ScoreBandData> Bands
 );

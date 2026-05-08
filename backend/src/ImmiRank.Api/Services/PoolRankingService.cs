@@ -22,7 +22,7 @@ public class PoolRankingService
             above, atBand, below, total, percentile,
             lastCutoff, lastInvitations, lastRoundDate,
             lastCutoff.HasValue && userScore >= lastCutoff.Value,
-            bands
+            bands.ToList().AsReadOnly()
         );
     }
 }
