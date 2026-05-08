@@ -19,7 +19,7 @@ public class SkillSelectScraperJob(
     {
         logger.LogInformation("SkillSelect scrape started");
 
-        var downloadPath = Path.GetTempFileName() + ".xlsx";
+        var downloadPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.xlsx");
         try
         {
             await DownloadExcelAsync(downloadPath);
@@ -91,16 +91,18 @@ public class SkillSelectScraperJob(
 
         await db.SaveChangesAsync();
 
+        // Load all existing snapshots for this round in one query
+        var existingSnapshots = await db.PoolSnapshots
+            .Where(s => s.RoundId == round.Id)
+            .ToListAsync();
+        var existingIndex = existingSnapshots.ToDictionary(
+            s => (s.VisaType, s.AnzscoCode, s.ScoreBand, s.State));
+
         foreach (var row in rows)
         {
-            var existing = await db.PoolSnapshots.FirstOrDefaultAsync(s =>
-                s.RoundId == round.Id &&
-                s.VisaType == row.VisaType &&
-                s.AnzscoCode == row.AnzscoCode &&
-                s.ScoreBand == row.ScoreBand &&
-                s.State == row.State);
-
-            if (existing is null)
+            if (existingIndex.TryGetValue((row.VisaType, row.AnzscoCode, row.ScoreBand, row.State), out var snap))
+                snap.EoiCount = row.EoiCount;
+            else
                 db.PoolSnapshots.Add(new PoolSnapshot
                 {
                     RoundId = round.Id,
@@ -110,8 +112,6 @@ public class SkillSelectScraperJob(
                     ScoreBand = row.ScoreBand,
                     EoiCount = row.EoiCount
                 });
-            else
-                existing.EoiCount = row.EoiCount;
         }
 
         await db.SaveChangesAsync();
