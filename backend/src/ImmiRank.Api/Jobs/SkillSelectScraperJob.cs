@@ -15,18 +15,14 @@ public class SkillSelectScraperJob(
         "https://api.dynamic.reports.employment.gov.au/anonap/extensions/" +
         "hSKLS02_SkillSelect_EOI_Data/hSKLS02_SkillSelect_EOI_Data.html";
 
-    // Visa types we care about — filter on the Parameters page
-    private static readonly string[] TargetVisaTypes =
-        ["189PTS", "190SAS", "491FSR", "491SNR"];
-
     public async Task RunAsync()
     {
         logger.LogInformation("SkillSelect scrape started");
 
-        var downloadPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.csv");
+        var downloadPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.xlsx");
         try
         {
-            await DownloadCsvAsync(downloadPath);
+            await DownloadExcelAsync(downloadPath);
             await IngestAsync(downloadPath);
             logger.LogInformation("SkillSelect scrape completed successfully");
         }
@@ -41,7 +37,7 @@ public class SkillSelectScraperJob(
         }
     }
 
-    private async Task DownloadCsvAsync(string savePath)
+    private async Task DownloadExcelAsync(string savePath)
     {
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(new()
@@ -60,90 +56,120 @@ public class SkillSelectScraperJob(
         // ─── Sheet 1: Dashboard Overview ───
         logger.LogInformation("Navigating to Qlik dashboard");
         await page.GotoAsync(QlikUrl, new() { WaitUntil = WaitUntilState.NetworkIdle, Timeout = 60000 });
-        await page.WaitForTimeoutAsync(5000); // Qlik needs time to render
+        await page.WaitForTimeoutAsync(8000); // Qlik needs time to render
+
+        // ─── Get the iframe — all Qlik content is inside iframe#f1 ───
+        var frame = page.Frame("f1")
+            ?? page.Frames.FirstOrDefault(f => f.Url.Contains("single"))
+            ?? throw new InvalidOperationException("Could not find Qlik iframe (f1)");
+        logger.LogInformation("Found Qlik iframe: {Url}", frame.Url[..Math.Min(frame.Url.Length, 100)]);
 
         // ─── Sheet 2: EOI Parameters ───
         logger.LogInformation("Navigating to EOI Parameters sheet");
         await page.Locator("a:has-text('Next')").ClickAsync();
-        await page.WaitForTimeoutAsync(3000);
+        await page.WaitForTimeoutAsync(5000);
 
-        // Step 2: Select visa types in filter pane
-        // The filter pane has a dropdown — we need to select our target visa types
-        logger.LogInformation("Setting visa type filters");
-        var filterPane = page.Locator(".qv-filterpane, [class*='filter-pane']").First;
-        if (await filterPane.CountAsync() > 0)
-        {
-            await filterPane.ClickAsync();
-            await page.WaitForTimeoutAsync(1000);
-
-            // Try to select our target visa types
-            foreach (var visaType in TargetVisaTypes)
-            {
-                var option = page.Locator($"[data-value*='{visaType}'], .qv-listbox-text:has-text('{visaType}')").First;
-                if (await option.CountAsync() > 0)
-                {
-                    await option.ClickAsync();
-                    await page.WaitForTimeoutAsync(500);
-                }
-            }
-        }
-
-        // Step 3: Toggle additional columns — Occupations and Points
-        logger.LogInformation("Toggling Occupations and Points columns");
-        await ToggleColumnYes(page, "Occupations");
-        await ToggleColumnYes(page, "Points");
+        // Toggle additional columns to "Yes" inside the iframe
+        // Each toggle has a parent qv-object with a title (e.g. "Occupations", "Points")
+        // containing Yes/No lui-buttons. "No" is active by default.
+        // Only 2 additional columns can be toggled at a time on this dashboard.
+        await ToggleColumnInFrame(frame, "Occupations");
+        await ToggleColumnInFrame(frame, "Points");
 
         // ─── Sheet 3: Results Table ───
         logger.LogInformation("Navigating to Results Table sheet");
         await page.Locator("a:has-text('Next')").ClickAsync();
-        await page.WaitForTimeoutAsync(5000); // table needs time to load
+        await page.WaitForTimeoutAsync(5000);
 
-        // Wait for the table to have actual data rows
-        await page.WaitForSelectorAsync("table tbody tr, .qv-st-data-cell", new() { Timeout = 30000 });
+        // Wait for the table data to render inside the iframe
+        logger.LogInformation("Waiting for table data to render in iframe");
+        await frame.WaitForSelectorAsync(".qv-st-data-cell", new() { Timeout = 60000 });
         await page.WaitForTimeoutAsync(2000);
 
-        // ─── Export: Right-click table → "Export data" ───
+        // ─── Export: Right-click table → "Export data" → two-step dialog ───
         logger.LogInformation("Exporting data via right-click context menu");
-        var table = page.Locator("table, .qv-st-container, [class*='straight-table']").First;
+        var table = frame.Locator(".qv-st-data").First;
         await table.ClickAsync(new() { Button = MouseButton.Right });
-        await page.WaitForTimeoutAsync(1000);
+        await page.WaitForTimeoutAsync(1500);
 
-        // Click "Export data" in the context menu
+        // Step 1: Click "Export data" in the right-click context menu (inside iframe)
+        var exportItem = frame.Locator("text='Export data'").First;
+        await exportItem.ClickAsync();
+        logger.LogInformation("Clicked Export data, waiting for settings dialog");
+        await page.WaitForTimeoutAsync(2000);
+
+        // Step 2: Click "Export" in the "Data settings" confirmation dialog
+        var exportBtn = frame.Locator(".lui-dialog__footer button:has-text('Export')").First;
+        await exportBtn.ClickAsync();
+        logger.LogInformation("Clicked Export in dialog, waiting for download link");
+
+        // Step 3: Wait for the "Click here to download" dialog to appear
+        await frame.WaitForSelectorAsync(".export-url", new() { Timeout = 60000 });
+        logger.LogInformation("Download link appeared, clicking to download");
+
+        // Step 4: Click the download link and catch the browser download event
         var download = await page.RunAndWaitForDownloadAsync(async () =>
         {
-            var exportItem = page.Locator("text='Export data'").First;
-            if (await exportItem.CountAsync() == 0)
-            {
-                // Fallback: try other export menu text variations
-                exportItem = page.Locator("[class*='menu'] :text('Export'), [class*='menu'] :text('export')").First;
-            }
-            await exportItem.ClickAsync();
-        }, new() { Timeout = 30000 });
+            await frame.Locator(".export-url").ClickAsync();
+        }, new() { Timeout = 60000 });
 
         await download.SaveAsAsync(savePath);
-        logger.LogInformation("CSV downloaded to {Path}", savePath);
+        logger.LogInformation("Excel downloaded to {Path}", savePath);
     }
 
-    private static async Task ToggleColumnYes(IPage page, string columnName)
+    private async Task ToggleColumnInFrame(IFrame frame, string columnTitle)
     {
-        // Find the column toggle section by its header text, then click "Yes"
-        // Structure: a container with the column name text, containing Yes/No buttons
-        var section = page.Locator($":has-text('{columnName}')").Filter(
-            new() { Has = page.Locator("text='Yes'") });
+        // Each toggle lives inside a qv-object container whose .qv-object-title-text
+        // has the column name (e.g. "Occupations", "Points"). Inside that container
+        // there are Yes/No lui-buttons. We find the right Yes button by matching
+        // the parent container's title.
+        logger.LogInformation("Toggling column: {Column}", columnTitle);
 
-        var yesButton = section.Locator("text='Yes'").First;
-        if (await yesButton.CountAsync() > 0)
+        var allYesButtons = frame.Locator("button.lui-button:has-text('Yes')");
+        var count = await allYesButtons.CountAsync();
+
+        for (var i = 0; i < count; i++)
         {
-            await yesButton.ClickAsync();
-            await page.WaitForTimeoutAsync(500);
+            var btn = allYesButtons.Nth(i);
+
+            // Walk up the DOM to find the parent qv-object title
+            var parentTitle = await btn.EvaluateAsync<string>("""
+                el => {
+                    let parent = el.parentElement;
+                    for (let j = 0; j < 15; j++) {
+                        if (!parent) break;
+                        const title = parent.querySelector('.qv-object-title-text');
+                        if (title) return title.textContent?.trim() || '';
+                        parent = parent.parentElement;
+                    }
+                    return '';
+                }
+            """);
+
+            if (!parentTitle.Equals(columnTitle, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var classes = await btn.GetAttributeAsync("class") ?? "";
+            if (classes.Contains("lui-active"))
+            {
+                logger.LogInformation("{Column} already set to Yes", columnTitle);
+                return;
+            }
+
+            await btn.ClickAsync();
+            await frame.WaitForTimeoutAsync(2000);
+            logger.LogInformation("Toggled {Column} to Yes", columnTitle);
+            return;
         }
+
+        logger.LogWarning("Could not find toggle for column: {Column} (searched {Count} buttons)", columnTitle, count);
     }
 
-    private async Task IngestAsync(string csvPath)
+    private async Task IngestAsync(string excelPath)
     {
-        var rows = CsvParser.Parse(csvPath);
+        var rows = ExcelParser.Parse(excelPath);
         if (rows.Count == 0)
-            throw new InvalidOperationException("Parsed CSV had no data rows — aborting ingest");
+            throw new InvalidOperationException("Parsed Excel had no data rows — aborting ingest");
 
         var releaseDate = DateOnly.FromDateTime(DateTime.UtcNow.Date.AddDays(-(DateTime.UtcNow.Day - 1)));
         var label = releaseDate.ToString("MMMM yyyy");
