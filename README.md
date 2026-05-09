@@ -87,7 +87,7 @@ graph TB
 sequenceDiagram
     participant Qlik as Qlik Dashboard (DOHA)
     participant Scraper as SkillSelectScraperJob
-    participant Excel as ExcelParser
+    participant CSV as CsvParser
     participant DB as PostgreSQL
     participant Redis as Redis Cache
     participant API as REST / SignalR
@@ -95,10 +95,13 @@ sequenceDiagram
 
     Note over Qlik: Australian Department of<br/>Employment Qlik dashboard
 
-    Scraper->>Qlik: Navigate via Playwright (headless Chromium)
-    Qlik-->>Scraper: Download Excel file
-    Scraper->>Excel: Parse workbook (ClosedXML)
-    Excel-->>Scraper: ParsedPoolRow[]
+    Scraper->>Qlik: 1. Navigate to EOI Parameters sheet
+    Scraper->>Qlik: 2. Toggle Occupations + Points columns
+    Scraper->>Qlik: 3. Navigate to Results Table
+    Scraper->>Qlik: 4. Right-click → "Export data"
+    Qlik-->>Scraper: Download CSV file
+    Scraper->>CSV: Parse CSV rows
+    CSV-->>Scraper: ParsedPoolRow[]
     Scraper->>DB: Upsert EoiRound + PoolSnapshots
 
     UI->>API: User fills profile form
@@ -172,7 +175,7 @@ graph LR
 
 ImmiRank sources immigration data from two places:
 
-### 1. SkillSelect EOI Pool Data (automated)
+### 1. SkillSelect EOI Pool Data (automated + manual)
 
 The primary data source is the **Australian Department of Employment's Qlik dashboard**:
 
@@ -181,33 +184,60 @@ https://api.dynamic.reports.employment.gov.au/anonap/extensions/
   hSKLS02_SkillSelect_EOI_Data/hSKLS02_SkillSelect_EOI_Data.html
 ```
 
-A **Hangfire scheduled job** (`SkillSelectScraperJob`) runs monthly on the 1st and:
+The Qlik dashboard has 4 sheets:
 
-1. Launches a **headless Chromium browser** via Playwright
-2. Navigates the Qlik dashboard (clicks through sheets)
-3. Downloads the EOI data as an **Excel file**
-4. **ExcelParser** reads the workbook with ClosedXML and extracts:
-   - Visa subclass (189 / 190 / 491)
-   - ANZSCO occupation code
-   - State (for 190/491)
-   - Score band (65, 70, 75, ...)
-   - EOI count at that band
-5. Upserts an `EoiRound` and its `PoolSnapshot` rows into PostgreSQL
+| Sheet | Name | Purpose |
+|-------|------|---------|
+| 1 | Dashboard Overview | Landing page with data currency info |
+| 2 | EOI Parameters | Month selection, visa type filters, column toggles |
+| 3 | Results Table | The actual data table (exportable) |
+| 4 | Help and How To's | Export instructions, field glossary |
 
-You can also trigger a scrape manually:
+**`SkillSelectScraperJob`** runs via Playwright (headless Chromium) and:
+
+1. Navigates to the **EOI Parameters** sheet (click `Next`)
+2. Toggles **Occupations** and **Points** as additional columns
+3. Navigates to the **Results Table** sheet (click `Next`)
+4. Right-clicks the table → **"Export data"** → downloads a **CSV**
+5. **`CsvParser`** extracts from each row:
+   - Visa type (`189PTS` → `189`, `190SAS` → `190`, `491FSR`/`491SNR` → `491`)
+   - ANZSCO code (first 6 digits from "261313 Software Engineer")
+   - Points score band (65, 70, 75, ...)
+   - EOI count (`<20` values are approximated as 10)
+6. Upserts an `EoiRound` and `PoolSnapshot` rows into PostgreSQL
+
+**Schedule:** Runs automatically on the **1st of each month** via Hangfire cron job.
+
+**Manual trigger:**
 
 ```bash
 curl -X POST http://localhost:5001/admin/scrape
 ```
 
-### 2. ANZSCO Occupation List (manual seed)
+Monitor progress at `http://localhost:5001/hangfire`.
+
+### 2. ANZSCO Occupation List (seeded)
 
 Occupation codes and titles come from the **Department of Home Affairs (DOHA)** skilled occupation lists:
 
 - **MLTSSL** (Medium and Long-term Strategic Skills List) - eligible for visa 189
 - **STSOL** (Short-term Skilled Occupation List) - eligible for visa 190/491
 
-These must be manually inserted into the `occupations` table. There is no automated seed yet. Once populated, occupations are indexed into **Elasticsearch** for autocomplete search.
+Seed 116 common occupations + index into Elasticsearch for autocomplete:
+
+```bash
+curl -X POST http://localhost:5001/admin/seed-occupations
+```
+
+### 3. Sample Pool Data (for development)
+
+Seed realistic sample pool distributions for all occupations:
+
+```bash
+curl -X POST http://localhost:5001/admin/seed-pool
+```
+
+This creates score band distributions (65--100 pts) across all visa types and states, plus invitation round cutoff data. Use this to test the app before the real scraper runs.
 
 ### 3. Score Calculation (built-in logic)
 
@@ -234,7 +264,7 @@ The EOI points calculation in `EoiScoreCalculator.cs` implements the official Do
 | Frontend | React 19 + TypeScript + Vite + Tailwind CSS 4 + shadcn/ui + Recharts |
 | Real-time | SignalR (live score recalculation on every profile change) |
 | Backend | ASP.NET Core (.NET 8) |
-| Scraper | Playwright (headless Chromium) + Hangfire (monthly cron) |
+| Scraper | Playwright (headless Chromium) + Hangfire (monthly cron on 1st) |
 | Database | PostgreSQL 16 (EF Core + snake_case conventions) |
 | Cache | Redis 7 (24h TTL for pool data, 1h for round IDs) |
 | Search | Elasticsearch 8.13 (ANZSCO occupation autocomplete) |
@@ -355,7 +385,9 @@ npm run dev
 |--------|------|-------------|
 | `GET` | `/api/pool/{visaType}/{anzscoCode}?userScore=X&state=Y` | Get pool rank and distribution |
 | `GET` | `/api/occupations?q=query` | Search ANZSCO occupations |
-| `POST` | `/admin/scrape` | Trigger manual data scrape |
+| `POST` | `/admin/scrape` | Trigger Qlik dashboard scrape (Hangfire background job) |
+| `POST` | `/admin/seed-occupations` | Seed 116 ANZSCO occupations + index into Elasticsearch |
+| `POST` | `/admin/seed-pool` | Seed sample pool data for development |
 | WebSocket | `/hubs/eoi-score` | SignalR hub for live score updates |
 
 ---
@@ -367,13 +399,27 @@ cd backend
 dotnet test tests/ImmiRank.Tests
 ```
 
-Covers: score calculation (age, English, education, work experience, partner), pool ranking (percentile, invitation likelihood), and Excel parsing.
+Covers: score calculation (age, English, education, work experience, partner), pool ranking (percentile, invitation likelihood), and CSV parsing (visa type mapping, ANZSCO extraction, `<20` handling).
+
+---
+
+## Updating the Scraper
+
+If the Qlik dashboard changes its layout or selectors, run the discovery script to inspect the current DOM:
+
+```bash
+cd scripts
+npm install
+npx playwright install chromium
+node discover-qlik.mjs
+```
+
+This opens a **visible** browser, navigates through all sheets, takes screenshots, and dumps every interactive element to `scripts/discovery/`. Use the output to update selectors in `SkillSelectScraperJob.cs`.
 
 ---
 
 ## Post-MVP Notes
 
-- **Qlik click sequence** -- the scraper's `aria-label` selectors in `SkillSelectScraperJob.DownloadExcelAsync` need to be verified against the live Qlik dashboard.
-- **Excel column positions** -- verify `ColSubclass`, `ColAnzsco`, `ColState`, `ColScore`, `ColEoiCount` constants in `ExcelParser.cs` against the actual downloaded file.
+- **Nominated State column** -- the Qlik dashboard limits additional columns to 2. Currently we use Occupations + Points. To get per-state breakdowns for 190/491, a second scrape pass with Nominated State + Points would be needed.
 - **Regional study bonus** -- not implemented (unverified against the official 189 points table).
-- **Occupation seed** -- needs an automated seed script from DOHA MLTSSL/STSOL CSV exports.
+- **Filter pane selectors** -- the scraper attempts to filter visa types on the Parameters page, but the Qlik filter pane selectors may need tuning after a live test run.
