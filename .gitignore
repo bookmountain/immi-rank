@@ -9,5 +9,6 @@ frontend/dist/
 scripts/node_modules/
 scripts/discovery/
 .superpowers/
+.claude/settings.local.json
 *.env
 appsettings.Development.json
