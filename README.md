@@ -147,14 +147,14 @@ graph LR
 
     subgraph frontend["/frontend"]
         subgraph src["/src"]
-            Components[/components]
-            UILib[/components/ui]
-            HooksDir[/hooks]
-            Lib[/lib]
-            Types[/types]
+            Components["components"]
+            UILib["components/ui"]
+            HooksDir["hooks"]
+            Lib["lib"]
+            Types["types"]
         end
-        ViteConfig[vite.config.ts]
-        TailwindConfig[tailwind.config.ts]
+        ViteConfig["vite.config.ts"]
+        TailwindConfig["tailwind.config.ts"]
     end
 
     root --> backend
