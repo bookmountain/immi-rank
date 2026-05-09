@@ -113,10 +113,10 @@ export function ProfileForm({ profile, onChange }: Props) {
         >
           <SelectTrigger className="mt-1 h-9 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="doctorate">PhD / Doctorate (20 pts)</SelectItem>
-            <SelectItem value="bachelor_or_higher">Bachelor / Master / Diploma ≥2yr (15 pts)</SelectItem>
-            <SelectItem value="diploma_trade">Diploma / Trade ≥1yr (10 pts)</SelectItem>
-            <SelectItem value="none">None (0 pts)</SelectItem>
+            <SelectItem value="Doctorate">PhD / Doctorate (20 pts)</SelectItem>
+            <SelectItem value="BachelorOrHigher">Bachelor / Master / Diploma ≥2yr (15 pts)</SelectItem>
+            <SelectItem value="DiplomaOrTrade">Diploma / Trade ≥1yr (10 pts)</SelectItem>
+            <SelectItem value="None">None (0 pts)</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -162,11 +162,11 @@ export function ProfileForm({ profile, onChange }: Props) {
         >
           <SelectTrigger className="mt-1 h-9 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None (0 pts)</SelectItem>
-            <SelectItem value="less_than_3">Less than 3 years (0 pts)</SelectItem>
-            <SelectItem value="3_to_4">3–4 years (5 pts)</SelectItem>
-            <SelectItem value="5_to_7">5–7 years (10 pts)</SelectItem>
-            <SelectItem value="8_plus">8+ years (15 pts)</SelectItem>
+            <SelectItem value="None">None (0 pts)</SelectItem>
+            <SelectItem value="LessThanThree">Less than 3 years (0 pts)</SelectItem>
+            <SelectItem value="ThreeToFour">3–4 years (5 pts)</SelectItem>
+            <SelectItem value="FiveToSeven">5–7 years (10 pts)</SelectItem>
+            <SelectItem value="EightPlus">8+ years (15 pts)</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -180,12 +180,12 @@ export function ProfileForm({ profile, onChange }: Props) {
         >
           <SelectTrigger className="mt-1 h-9 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None / less than 1 year (0 pts)</SelectItem>
-            <SelectItem value="less_than_1">Less than 1 year (0 pts)</SelectItem>
-            <SelectItem value="1_to_2">1–2 years (5 pts)</SelectItem>
-            <SelectItem value="3_to_4">3–4 years (10 pts)</SelectItem>
-            <SelectItem value="5_to_7">5–7 years (15 pts)</SelectItem>
-            <SelectItem value="8_plus">8+ years (20 pts)</SelectItem>
+            <SelectItem value="None">None / less than 1 year (0 pts)</SelectItem>
+            <SelectItem value="LessThanOne">Less than 1 year (0 pts)</SelectItem>
+            <SelectItem value="OneToTwo">1–2 years (5 pts)</SelectItem>
+            <SelectItem value="ThreeToFour">3–4 years (10 pts)</SelectItem>
+            <SelectItem value="FiveToSeven">5–7 years (15 pts)</SelectItem>
+            <SelectItem value="EightPlus">8+ years (20 pts)</SelectItem>
           </SelectContent>
         </Select>
         <p className="mt-1 text-xs text-amber-500">⚠ Overseas + Australian combined max = 20 pts</p>
@@ -196,14 +196,14 @@ export function ProfileForm({ profile, onChange }: Props) {
         <Label className="text-xs text-muted-foreground">Partner / Marital Status</Label>
         <div className="mt-1 grid grid-cols-3 gap-2">
           {([
-            ['single', 'Single', '+10'],
-            ['has_partner', 'Has partner', '0–10'],
-            ['partner_is_au_nz_pr_citizen', 'Partner AU/NZ PR', '+10'],
+            ['Single', 'Single', '+10'],
+            ['HasPartner', 'Has partner', '0–10'],
+            ['PartnerIsAuNzPrCitizen', 'Partner AU/NZ PR', '+10'],
           ] as [PartnerStatus, string, string][]).map(([val, label, pts]) => (
             <button
               key={val}
               type="button"
-              onClick={() => onChange({ partnerStatus: val, partnerDetails: val === 'has_partner' ? profile.partnerDetails : null })}
+              onClick={() => onChange({ partnerStatus: val, partnerDetails: val === 'HasPartner' ? profile.partnerDetails : null })}
               className={`rounded border py-2 text-xs transition-colors ${
                 profile.partnerStatus === val
                   ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
@@ -217,7 +217,7 @@ export function ProfileForm({ profile, onChange }: Props) {
         </div>
       </div>
 
-      {profile.partnerStatus === 'has_partner' && (
+      {profile.partnerStatus === 'HasPartner' && (
         <PartnerFields profile={profile} onChange={onChange} />
       )}
 

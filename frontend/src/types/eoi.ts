@@ -1,8 +1,8 @@
 export type EnglishTestType = 'PTE' | 'IELTS';
-export type EducationLevel = 'none' | 'diploma_trade' | 'bachelor_or_higher' | 'doctorate';
-export type OverseasWorkYears = 'none' | 'less_than_3' | '3_to_4' | '5_to_7' | '8_plus';
-export type AustralianWorkYears = 'none' | 'less_than_1' | '1_to_2' | '3_to_4' | '5_to_7' | '8_plus';
-export type PartnerStatus = 'single' | 'has_partner' | 'partner_is_au_nz_pr_citizen';
+export type EducationLevel = 'None' | 'DiplomaOrTrade' | 'BachelorOrHigher' | 'Doctorate';
+export type OverseasWorkYears = 'None' | 'LessThanThree' | 'ThreeToFour' | 'FiveToSeven' | 'EightPlus';
+export type AustralianWorkYears = 'None' | 'LessThanOne' | 'OneToTwo' | 'ThreeToFour' | 'FiveToSeven' | 'EightPlus';
+export type PartnerStatus = 'Single' | 'HasPartner' | 'PartnerIsAuNzPrCitizen';
 
 export interface EnglishTestInput {
   testType: EnglishTestType;
@@ -80,14 +80,14 @@ export const DEFAULT_PROFILE: EoiProfile = {
   age: 28,
   anzscoCode: '',
   english: { testType: 'PTE', listening: 0, reading: 0, speaking: 0, writing: 0 },
-  education: 'bachelor_or_higher',
+  education: 'BachelorOrHigher',
   hasSpecialistEducation: false,
   australianStudy: false,
   professionalYear: false,
   naatiCcl: false,
-  overseasWork: 'none',
-  australianWork: 'none',
-  partnerStatus: 'single',
+  overseasWork: 'None',
+  australianWork: 'None',
+  partnerStatus: 'Single',
   partnerDetails: null,
   targetState: null,
 };
