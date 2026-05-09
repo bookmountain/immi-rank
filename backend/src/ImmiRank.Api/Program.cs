@@ -54,7 +54,7 @@ builder.Services.AddControllers()
             new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-    p.WithOrigins("http://localhost:5173")
+    p.SetIsOriginAllowed(origin => new Uri(origin).Host == "localhost")
      .AllowAnyHeader()
      .AllowAnyMethod()
      .AllowCredentials()));

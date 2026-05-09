@@ -36,11 +36,16 @@ curl -s http://localhost:9200/_cluster/health | grep status
 
 Apply the database migration (first time only).
 
-If the postgres container was already running before this project was set up, the `immirank` role may not exist. Create it first:
+The compose setup creates the database and role automatically with:
+
+- database: `immirank`
+- user: `immirank`
+- password: `immirank`
+
+If you are reusing an old Postgres volume from a different setup and the `immirank` role does not exist, connect with the role that owns that cluster and create it manually. For a fresh `docker compose up -d`, this is not needed.
 
 ```bash
-docker exec -it immi-rank-postgres-1 psql -U postgres -c "CREATE USER immirank WITH PASSWORD 'immirank';"
-docker exec -it immi-rank-postgres-1 psql -U postgres -c "CREATE DATABASE immirank OWNER immirank;"
+docker exec -it immi-rank-postgres-1 psql -U immirank -d immirank
 ```
 
 Then run the migration:
@@ -56,8 +61,8 @@ Start the API:
 dotnet run --project src/ImmiRank.Api
 ```
 
-- API: `http://localhost:5000`
-- Hangfire dashboard: `http://localhost:5000/hangfire`
+- API: `http://localhost:5001`
+- Hangfire dashboard: `http://localhost:5001/hangfire`
 
 ### Terminal 3 — Frontend
 
@@ -88,10 +93,10 @@ The EOI score calculator works immediately with no data. Pool rank cards and cha
 Once the Qlik dashboard click sequence is configured in `SkillSelectScraperJob.cs`:
 
 ```bash
-curl -X POST http://localhost:5000/admin/scrape
+curl -X POST http://localhost:5001/admin/scrape
 ```
 
-Check progress in the Hangfire dashboard at `http://localhost:5000/hangfire`.
+Check progress in the Hangfire dashboard at `http://localhost:5001/hangfire`.
 
 ### Seed ANZSCO occupations
 

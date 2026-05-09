@@ -226,11 +226,11 @@ export function ProfileForm({ profile, onChange }: Props) {
         <Label className="text-xs text-muted-foreground">Target state (190/491)</Label>
         <Select
           value={profile.targetState ?? ''}
-          onValueChange={v => onChange({ targetState: v || null })}
+          onValueChange={v => onChange({ targetState: v === 'none' ? null : v })}
         >
           <SelectTrigger className="mt-1 h-9 text-xs"><SelectValue placeholder="Select state…" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="">None (189 only)</SelectItem>
+            <SelectItem value="none">None (189 only)</SelectItem>
             {AU_STATES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
         </Select>

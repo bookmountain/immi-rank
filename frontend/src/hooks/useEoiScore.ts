@@ -2,7 +2,7 @@ import * as signalR from '@microsoft/signalr';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EoiProfile, EoiScoreResult } from '../types/eoi';
 
-const HUB_URL = 'http://localhost:5000/hubs/eoi-score';
+const HUB_URL = 'http://localhost:5001/hubs/eoi-score';
 
 export function useEoiScore(profile: EoiProfile) {
   const [scoreResult, setScoreResult] = useState<EoiScoreResult | null>(null);

@@ -1,6 +1,6 @@
 import type { OccupationResult, PoolRankResult } from '../types/eoi';
 
-const BASE = 'http://localhost:5000/api';
+const BASE = 'http://localhost:5001/api';
 
 export async function searchOccupations(q: string): Promise<OccupationResult[]> {
   if (q.length < 2) return [];
