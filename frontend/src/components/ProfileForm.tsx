@@ -188,7 +188,7 @@ export function ProfileForm({ profile, onChange }: Props) {
             <SelectItem value="EightPlus">8+ years (20 pts)</SelectItem>
           </SelectContent>
         </Select>
-        <p className="mt-1 text-xs text-amber-500">⚠ Overseas + Australian combined max = 20 pts</p>
+        <p className="mt-1 text-xs text-amber-600">⚠ Overseas + Australian combined max = 20 pts</p>
       </div>
 
       {/* Partner */}
@@ -206,12 +206,12 @@ export function ProfileForm({ profile, onChange }: Props) {
               onClick={() => onChange({ partnerStatus: val, partnerDetails: val === 'HasPartner' ? profile.partnerDetails : null })}
               className={`rounded border py-2 text-xs transition-colors ${
                 profile.partnerStatus === val
-                  ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
                   : 'border-input text-muted-foreground'
               }`}
             >
               <div>{label}</div>
-              <div className="text-green-400">{pts}</div>
+              <div className="text-green-600">{pts}</div>
             </button>
           ))}
         </div>
@@ -254,7 +254,7 @@ function ToggleField({
             onClick={() => onChange(v)}
             className={`h-8 rounded border text-xs transition-colors ${
               value === v
-                ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
+                ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
                 : 'border-input text-muted-foreground'
             }`}
           >

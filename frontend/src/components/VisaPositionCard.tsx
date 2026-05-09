@@ -28,7 +28,7 @@ export function VisaPositionCard({ visaLabel, rankResult, loading, colorClass }:
             </p>
           )}
           {rankResult.wouldHaveBeenInvited && (
-            <Badge variant="outline" className="mt-2 text-green-400 border-green-500/40">
+            <Badge variant="outline" className="mt-2 text-green-700 border-green-300 bg-green-50">
               ✓ Would have been invited
             </Badge>
           )}

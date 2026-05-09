@@ -20,8 +20,8 @@ export function PartnerFields({ profile, onChange }: Props) {
     patchPartner({ englishTest: { ...pd.englishTest!, ...patch } });
 
   return (
-    <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-4 space-y-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-300">
+    <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 space-y-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
         Partner Details
       </p>
 
@@ -64,7 +64,7 @@ export function PartnerFields({ profile, onChange }: Props) {
               onClick={() => patchPartner({ hasSkillsAssessment: v })}
               className={`h-8 rounded border text-xs transition-colors ${
                 pd.hasSkillsAssessment === v
-                  ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
                   : 'border-input text-muted-foreground'
               }`}
             >

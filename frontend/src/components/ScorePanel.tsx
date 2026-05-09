@@ -11,9 +11,9 @@ interface Props {
 }
 
 const VISA_CONFIGS = [
-  { type: '189', label: 'Visa 189', stateKey: null as null, color: 'border-green-500/30 bg-green-500/5' },
-  { type: '190', label: 'Visa 190', stateKey: 'targetState' as const, color: 'border-amber-500/30 bg-amber-500/5' },
-  { type: '491', label: 'Visa 491', stateKey: 'targetState' as const, color: 'border-violet-500/30 bg-violet-500/5' },
+  { type: '189', label: 'Visa 189', stateKey: null as null, color: 'border-green-200 bg-green-50' },
+  { type: '190', label: 'Visa 190', stateKey: 'targetState' as const, color: 'border-amber-200 bg-amber-50' },
+  { type: '491', label: 'Visa 491', stateKey: 'targetState' as const, color: 'border-violet-200 bg-violet-50' },
 ];
 
 export function ScorePanel({ profile, scoreResult }: Props) {
@@ -40,12 +40,12 @@ export function ScorePanel({ profile, scoreResult }: Props) {
   return (
     <div className="p-5 space-y-5 overflow-y-auto">
       {/* Score hero */}
-      <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-5 text-center">
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 text-center">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">Your EOI Score</p>
-        <p className="text-6xl font-bold text-indigo-300 leading-none mt-1">{score}</p>
+        <p className="text-6xl font-bold text-indigo-600 leading-none mt-1">{score}</p>
         <p className="text-xs text-muted-foreground mt-1">Live · updates as you type</p>
         {scoreResult?.ageWarning && (
-          <p className="mt-2 text-xs text-amber-400">⚠ {scoreResult.ageWarning}</p>
+          <p className="mt-2 text-xs text-amber-600">⚠ {scoreResult.ageWarning}</p>
         )}
       </div>
 

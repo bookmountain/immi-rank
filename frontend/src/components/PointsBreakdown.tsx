@@ -21,7 +21,7 @@ export function PointsBreakdown({ breakdown }: { breakdown: EoiScoreBreakdown })
           className="flex justify-between px-3 py-2 border-b border-border last:border-0"
         >
           <span className="text-muted-foreground">{label}</span>
-          <span className={breakdown[key] > 0 ? 'text-green-400 font-medium' : 'text-muted-foreground'}>
+          <span className={breakdown[key] > 0 ? 'text-green-600 font-medium' : 'text-muted-foreground'}>
             +{breakdown[key]}
           </span>
         </div>

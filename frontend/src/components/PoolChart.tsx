@@ -30,11 +30,11 @@ export function PoolChart({ bands, userScore, visaLabel }: Props) {
 
       <ResponsiveContainer width="100%" height={160}>
         <BarChart data={bands} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.08)" />
           <XAxis dataKey="scoreBand" tick={{ fontSize: 10, fill: '#64748b' }} />
           <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
           <Tooltip
-            contentStyle={{ background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', fontSize: 12 }}
+            contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', fontSize: 12, borderRadius: 8 }}
             formatter={(v: number) => [v.toLocaleString(), 'EOIs']}
           />
           <Bar dataKey="eoiCount" radius={[3, 3, 0, 0]}>
@@ -47,9 +47,9 @@ export function PoolChart({ bands, userScore, visaLabel }: Props) {
 
       <div className="grid grid-cols-4 gap-2 text-center text-xs">
         {[
-          { label: 'Above you', value: eoisAbove, color: 'text-green-400' },
-          { label: 'Your band', value: eoisAt,    color: 'text-amber-400' },
-          { label: 'Below you', value: eoisBelow, color: 'text-indigo-400' },
+          { label: 'Above you', value: eoisAbove, color: 'text-green-600' },
+          { label: 'Your band', value: eoisAt,    color: 'text-amber-600' },
+          { label: 'Below you', value: eoisBelow, color: 'text-indigo-600' },
           { label: 'Total pool', value: totalPool, color: 'text-foreground' },
         ].map(({ label, value, color }) => (
           <div key={label} className="rounded border border-border bg-muted/20 py-2">

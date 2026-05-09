@@ -21,7 +21,7 @@ export default function App() {
         </div>
         <div className={`text-xs px-2 py-1 rounded-full border ${
           connected
-            ? 'border-green-500/40 bg-green-500/10 text-green-400'
+            ? 'border-green-600/40 bg-green-50 text-green-700'
             : 'border-muted text-muted-foreground'
         }`}>
           {connected ? '● Live' : '○ Connecting...'}
