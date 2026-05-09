@@ -8,26 +8,48 @@ export function useEoiScore(profile: EoiProfile) {
   const [scoreResult, setScoreResult] = useState<EoiScoreResult | null>(null);
   const [connected, setConnected] = useState(false);
   const connectionRef = useRef<signalR.HubConnection | null>(null);
+  const startingRef = useRef(false);
 
   useEffect(() => {
+    // Reuse existing connection on Strict Mode remount
+    if (connectionRef.current) {
+      if (connectionRef.current.state === signalR.HubConnectionState.Connected) {
+        setConnected(true);
+      }
+      return;
+    }
+
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(HUB_URL)
-      .withAutomaticReconnect()
+      .withAutomaticReconnect([0, 1000, 2000, 5000, 10000])
       .build();
 
     connection.on('ScoreUpdated', (result: EoiScoreResult) => {
       setScoreResult(result);
     });
 
-    connection.start()
-      .then(() => setConnected(true))
-      .catch(err => console.error('SignalR connection error:', err));
+    connection.onreconnecting(() => setConnected(false));
+    connection.onreconnected(() => setConnected(true));
+    connection.onclose(() => setConnected(false));
 
     connectionRef.current = connection;
 
-    return () => {
-      connection.stop();
+    const startConnection = async () => {
+      if (startingRef.current) return;
+      if (connection.state !== signalR.HubConnectionState.Disconnected) return;
+      startingRef.current = true;
+      try {
+        await connection.start();
+        setConnected(true);
+      } catch (err) {
+        console.warn('SignalR connection failed, retrying in 3s:', err);
+        setTimeout(startConnection, 3000);
+      } finally {
+        startingRef.current = false;
+      }
     };
+
+    startConnection();
   }, []);
 
   const recalculate = useCallback(() => {
@@ -36,7 +58,6 @@ export function useEoiScore(profile: EoiProfile) {
     }
   }, [profile]);
 
-  // Recalculate whenever profile changes
   useEffect(() => {
     if (connected) recalculate();
   }, [connected, recalculate]);

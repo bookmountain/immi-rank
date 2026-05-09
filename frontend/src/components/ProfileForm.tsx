@@ -9,6 +9,7 @@ import type {
   AustralianWorkYears, EducationLevel, EoiProfile,
   OccupationResult, OverseasWorkYears, PartnerStatus,
 } from '../types/eoi';
+import { NumberInput } from './NumberInput';
 import { PartnerFields } from './PartnerFields';
 
 interface Props {
@@ -37,11 +38,12 @@ export function ProfileForm({ profile, onChange }: Props) {
       {/* Age */}
       <div>
         <Label className="text-xs text-muted-foreground">Age</Label>
-        <input
-          type="number"
+        <NumberInput
           className="mt-1 h-9 w-full rounded border border-input bg-background px-3 text-sm"
           value={profile.age}
-          onChange={e => onChange({ age: Number(e.target.value) })}
+          min={0}
+          max={99}
+          onChange={v => onChange({ age: v })}
         />
       </div>
 
@@ -92,13 +94,14 @@ export function ProfileForm({ profile, onChange }: Props) {
           </Select>
           <div />
           {(['listening', 'reading', 'speaking', 'writing'] as const).map(band => (
-            <input
+            <NumberInput
               key={band}
-              type="number"
-              placeholder={band.charAt(0).toUpperCase()}
+              placeholder={band.charAt(0).toUpperCase() + band.slice(1)}
               className="h-8 rounded border border-input bg-background px-2 text-xs"
-              value={profile.english[band] || ''}
-              onChange={e => onChange({ english: { ...profile.english, [band]: Number(e.target.value) } })}
+              value={profile.english[band]}
+              min={0}
+              max={90}
+              onChange={v => onChange({ english: { ...profile.english, [band]: v } })}
             />
           ))}
         </div>

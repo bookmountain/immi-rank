@@ -12,12 +12,14 @@ public class OccupationSearchService(ElasticsearchClient es)
 
     public async Task IndexOccupationsAsync(IEnumerable<Occupation> occupations)
     {
+        // Delete and recreate to avoid duplicates from re-seeding
+        var indexExists = await es.Indices.ExistsAsync(IndexName);
+        if (indexExists.Exists)
+            await es.Indices.DeleteAsync(IndexName);
+
         var bulk = await es.BulkAsync(b => b
             .Index(IndexName)
-            .IndexMany(occupations.Select(o => new
-            {
-                o.Code, o.Title, o.SkillLevel, o.OnMltssl, o.OnStsol
-            })));
+            .IndexMany(occupations, (op, o) => op.Id(o.Code)));
 
         if (bulk.Errors)
             throw new InvalidOperationException("Elasticsearch bulk index had errors");
@@ -25,6 +27,10 @@ public class OccupationSearchService(ElasticsearchClient es)
 
     public async Task<IList<OccupationResult>> SearchAsync(string query, int maxResults = 10)
     {
+        var indexExists = await es.Indices.ExistsAsync(IndexName);
+        if (!indexExists.Exists)
+            return [];
+
         var response = await es.SearchAsync<System.Text.Json.JsonElement>(s => s
             .Index(IndexName)
             .Size(maxResults)
@@ -37,6 +43,9 @@ public class OccupationSearchService(ElasticsearchClient es)
                 )
             )
         );
+
+        if (response.Hits is null)
+            return [];
 
         return response.Hits
             .Select(h => new OccupationResult(

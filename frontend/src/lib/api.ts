@@ -4,9 +4,13 @@ const BASE = 'http://localhost:5001/api';
 
 export async function searchOccupations(q: string): Promise<OccupationResult[]> {
   if (q.length < 2) return [];
-  const res = await fetch(`${BASE}/occupations?q=${encodeURIComponent(q)}`);
-  if (!res.ok) throw new Error('Occupation search failed');
-  return res.json();
+  try {
+    const res = await fetch(`${BASE}/occupations?q=${encodeURIComponent(q)}`);
+    if (!res.ok) return [];
+    return res.json();
+  } catch {
+    return [];
+  }
 }
 
 export async function getPoolRank(

@@ -1,6 +1,7 @@
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { EoiProfile, EnglishTestInput } from '../types/eoi';
+import { NumberInput } from './NumberInput';
 
 interface Props {
   profile: EoiProfile;
@@ -40,13 +41,14 @@ export function PartnerFields({ profile, onChange }: Props) {
           </Select>
           <div />
           {(['listening', 'reading', 'speaking', 'writing'] as const).map(band => (
-            <input
+            <NumberInput
               key={band}
-              type="number"
-              placeholder={band.charAt(0).toUpperCase()}
+              placeholder={band.charAt(0).toUpperCase() + band.slice(1)}
               className="h-8 rounded border border-input bg-background px-2 text-xs"
-              value={pd.englishTest?.[band] ?? ''}
-              onChange={e => patchEnglish({ [band]: Number(e.target.value) })}
+              value={pd.englishTest?.[band] ?? 0}
+              min={0}
+              max={90}
+              onChange={v => patchEnglish({ [band]: v })}
             />
           ))}
         </div>

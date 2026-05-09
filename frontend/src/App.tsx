@@ -1,12 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ProfileForm } from './components/ProfileForm';
 import { ScorePanel } from './components/ScorePanel';
 import { useEoiScore } from './hooks/useEoiScore';
 import { DEFAULT_PROFILE, type EoiProfile } from './types/eoi';
 
+const STORAGE_KEY = 'immirank-profile';
+
+function loadProfile(): EoiProfile {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_PROFILE;
+    return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+}
+
 export default function App() {
-  const [profile, setProfile] = useState<EoiProfile>(DEFAULT_PROFILE);
+  const [profile, setProfile] = useState<EoiProfile>(loadProfile);
   const { scoreResult, connected } = useEoiScore(profile);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  }, [profile]);
 
   const onChange = (patch: Partial<EoiProfile>) =>
     setProfile(prev => ({ ...prev, ...patch }));
