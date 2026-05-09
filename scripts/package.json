@@ -1,0 +1,11 @@
+{
+  "name": "immirank-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "discover": "node discover-qlik.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.52.0"
+  }
+}
