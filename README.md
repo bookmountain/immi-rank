@@ -34,7 +34,16 @@ curl -s http://localhost:9200/_cluster/health | grep status
 
 ### Terminal 2 — Backend API
 
-Apply the database migration (first time only):
+Apply the database migration (first time only).
+
+If the postgres container was already running before this project was set up, the `immirank` role may not exist. Create it first:
+
+```bash
+docker exec -it immi-rank-postgres-1 psql -U postgres -c "CREATE USER immirank WITH PASSWORD 'immirank';"
+docker exec -it immi-rank-postgres-1 psql -U postgres -c "CREATE DATABASE immirank OWNER immirank;"
+```
+
+Then run the migration:
 
 ```bash
 cd /Users/book/Projects/immi-rank/backend
