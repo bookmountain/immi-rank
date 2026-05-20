@@ -41,7 +41,7 @@ graph TB
 
     subgraph Jobs["Scheduled Jobs (Hangfire)"]
         Scraper[SkillSelectScraperJob]
-        Parser[ExcelParser]
+        Parser[CsvParser / ExcelParser]
     end
 
     subgraph Infra["Infrastructure (Docker)"]
@@ -97,9 +97,11 @@ sequenceDiagram
 
     Scraper->>Qlik: 1. Navigate to EOI Parameters sheet
     Scraper->>Qlik: 2. Toggle Occupations + Points columns
-    Scraper->>Qlik: 3. Navigate to Results Table
-    Scraper->>Qlik: 4. Right-click → "Export data"
-    Qlik-->>Scraper: Download CSV file
+    Note over Scraper,Qlik: Current export is all states combined.<br/>State cannot be derived after export.
+    Scraper->>Qlik: 3. Optional future path: apply Nominated State filter
+    Scraper->>Qlik: 4. Navigate to Results Table
+    Scraper->>Qlik: 5. Right-click → "Export data"
+    Qlik-->>Scraper: Download CSV/XLSX file
     Scraper->>CSV: Parse CSV rows
     CSV-->>Scraper: ParsedPoolRow[]
     Scraper->>DB: Upsert EoiRound + PoolSnapshots
@@ -215,6 +217,25 @@ curl -X POST http://localhost:5001/admin/scrape
 ```
 
 Monitor progress at `http://localhost:5001/hangfire`.
+
+#### State-Level Pool Data
+
+The current automated scrape stores occupation-level pool counts for all states combined. This is because the SkillSelect Qlik export can only include two additional dimensions at once, and ImmiRank currently needs both:
+
+- `Occupations` to preserve the ANZSCO breakdown
+- `Points` to preserve the score-band breakdown
+
+That exported dataset has no state dimension, so state-level counts cannot be recovered later by post-processing. The database, cache, parser, and `/api/pool/{visaType}/{anzscoCode}?state=Y` endpoint are already shaped to store and query `state`, but they only return state-specific rankings when state-specific rows have been ingested.
+
+The intended architecture for state-specific 190/491 rankings is a second scrape mode:
+
+1. Keep `Occupations` and `Points` selected.
+2. Apply a `Nominated State` filter in the Qlik dashboard, for example `SA`.
+3. Export the results table.
+4. Stamp each parsed row with the active state filter before upserting.
+5. Repeat for each supported state or territory.
+
+If the dashboard exposes `Nominated State` only as an additional column and not as a filter, then a `Nominated State + Points` export would lose the occupation dimension. In that case, SkillSelect cannot provide occupation-specific state rankings through the current export model.
 
 ### 2. ANZSCO Occupation List (seeded)
 
@@ -420,6 +441,6 @@ This opens a **visible** browser, navigates through all sheets, takes screenshot
 
 ## Post-MVP Notes
 
-- **Nominated State column** -- the Qlik dashboard limits additional columns to 2. Currently we use Occupations + Points. To get per-state breakdowns for 190/491, a second scrape pass with Nominated State + Points would be needed.
+- **Nominated State data** -- the current scrape exports all states combined. State-specific rankings require separate state-filtered scrape passes while keeping Occupations + Points selected.
 - **Regional study bonus** -- not implemented (unverified against the official 189 points table).
 - **Filter pane selectors** -- the scraper attempts to filter visa types on the Parameters page, but the Qlik filter pane selectors may need tuning after a live test run.
