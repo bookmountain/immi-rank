@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ProfileForm } from './components/ProfileForm';
+import { ScrapeControls } from './components/ScrapeControls';
 import { ScorePanel } from './components/ScorePanel';
 import { useEoiScore } from './hooks/useEoiScore';
 import { DEFAULT_PROFILE, type EoiProfile } from './types/eoi';
@@ -30,17 +31,20 @@ export default function App() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
-      <header className="border-b border-border px-6 py-3 flex items-center justify-between">
+      <header className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 sm:px-6">
         <div>
           <h1 className="text-lg font-bold tracking-tight">ImmiRank</h1>
           <p className="text-xs text-muted-foreground">SkillSelect EOI Calculator</p>
         </div>
-        <div className={`text-xs px-2 py-1 rounded-full border ${
-          connected
-            ? 'border-green-600/40 bg-green-50 text-green-700'
-            : 'border-muted text-muted-foreground'
-        }`}>
-          {connected ? '● Live' : '○ Connecting...'}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <ScrapeControls />
+          <div className={`text-xs px-2 py-1 rounded-full border ${
+            connected
+              ? 'border-green-600/40 bg-green-50 text-green-700'
+              : 'border-muted text-muted-foreground'
+          }`}>
+            {connected ? '● Live' : '○ Connecting...'}
+          </div>
         </div>
       </header>
 

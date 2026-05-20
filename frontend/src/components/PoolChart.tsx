@@ -35,7 +35,7 @@ export function PoolChart({ bands, userScore, visaLabel }: Props) {
           <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
           <Tooltip
             contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', fontSize: 12, borderRadius: 8 }}
-            formatter={(v: number) => [v.toLocaleString(), 'EOIs']}
+            formatter={value => [Number(value ?? 0).toLocaleString(), 'EOIs']}
           />
           <Bar dataKey="eoiCount" radius={[3, 3, 0, 0]}>
             {bands.map(b => (

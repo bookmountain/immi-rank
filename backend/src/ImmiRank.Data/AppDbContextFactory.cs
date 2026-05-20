@@ -5,10 +5,13 @@ namespace ImmiRank.Data;
 
 public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
+    private const string DefaultConnectionString =
+        "Host=localhost;Port=5433;Database=immirank;Username=postgres;Password=postgres";
+
     public AppDbContext CreateDbContext(string[] args)
     {
         var connStr = Environment.GetEnvironmentVariable("ConnectionStrings__Postgres")
-            ?? "Host=localhost;Database=immirank;Username=immirank;Password=immirank";
+            ?? DefaultConnectionString;
 
         var opts = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connStr)

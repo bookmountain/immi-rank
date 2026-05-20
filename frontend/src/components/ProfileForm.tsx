@@ -5,6 +5,7 @@ import {
 } from '@/components/ui/select';
 import { useState } from 'react';
 import { searchOccupations } from '../lib/api';
+import { extractAnzscoCode } from '../lib/anzsco';
 import type {
   AustralianWorkYears, EducationLevel, EoiProfile,
   OccupationResult, OverseasWorkYears, PartnerStatus,
@@ -17,16 +18,27 @@ interface Props {
   onChange: (patch: Partial<EoiProfile>) => void;
 }
 
-const AU_STATES = ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA'];
-
 export function ProfileForm({ profile, onChange }: Props) {
   const [occupationQuery, setOccupationQuery] = useState('');
   const [suggestions, setSuggestions] = useState<OccupationResult[]>([]);
 
   const handleOccupationSearch = async (q: string) => {
     setOccupationQuery(q);
-    if (q.length >= 2) setSuggestions(await searchOccupations(q));
-    else setSuggestions([]);
+    const typedCode = extractAnzscoCode(q);
+
+    if (q.length < 2) {
+      setSuggestions([]);
+      onChange({ anzscoCode: typedCode ?? '' });
+      return;
+    }
+
+    const results = await searchOccupations(q);
+    const exactMatch = results.find(o =>
+      o.code === typedCode || o.title.toLowerCase() === q.trim().toLowerCase()
+    );
+
+    setSuggestions(results);
+    onChange({ anzscoCode: exactMatch?.code ?? typedCode ?? '' });
   };
 
   return (
@@ -224,21 +236,6 @@ export function ProfileForm({ profile, onChange }: Props) {
         <PartnerFields profile={profile} onChange={onChange} />
       )}
 
-      {/* Target State */}
-      <div>
-        <Label className="text-xs text-muted-foreground">Target state (190/491)</Label>
-        <Select
-          value={profile.targetState ?? ''}
-          onValueChange={v => onChange({ targetState: v === 'none' ? null : v })}
-        >
-          <SelectTrigger className="mt-1 h-9 text-xs"><SelectValue placeholder="Select state…" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">None (189 only)</SelectItem>
-            {AU_STATES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <p className="mt-1 text-xs text-muted-foreground">190: +5 pts · 491: +15 pts (for pool comparison)</p>
-      </div>
     </div>
   );
 }

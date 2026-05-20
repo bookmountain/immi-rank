@@ -11,9 +11,10 @@ interface Props {
 }
 
 const VISA_CONFIGS = [
-  { type: '189', label: 'Visa 189', stateKey: null as null, color: 'border-green-200 bg-green-50' },
-  { type: '190', label: 'Visa 190', stateKey: 'targetState' as const, color: 'border-amber-200 bg-amber-50' },
-  { type: '491', label: 'Visa 491', stateKey: 'targetState' as const, color: 'border-violet-200 bg-violet-50' },
+  { type: '189', label: 'Visa 189', scoreBonus: 0, color: 'border-green-200 bg-green-50' },
+  { type: '190', label: 'Visa 190 all states', scoreBonus: 5, color: 'border-amber-200 bg-amber-50' },
+  { type: '491SNR', label: 'Visa 491 state nominated', scoreBonus: 15, color: 'border-violet-200 bg-violet-50' },
+  { type: '491FSR', label: 'Visa 491 family sponsored', scoreBonus: 15, color: 'border-sky-200 bg-sky-50' },
 ];
 
 export function ScorePanel({ profile, scoreResult }: Props) {
@@ -21,21 +22,34 @@ export function ScorePanel({ profile, scoreResult }: Props) {
   const [selectedVisa, setSelectedVisa] = useState('189');
 
   useEffect(() => {
-    if (!scoreResult || !profile.anzscoCode) return;
+    let cancelled = false;
 
-    VISA_CONFIGS.forEach(async ({ type, stateKey }) => {
-      const state = stateKey ? profile[stateKey] : null;
-      if (type !== '189' && !state) return;
-      try {
-        const result = await getPoolRank(type, profile.anzscoCode, scoreResult.totalScore, state);
-        setPoolResults(prev => ({ ...prev, [type]: result }));
-      } catch {
-        setPoolResults(prev => ({ ...prev, [type]: null }));
+    async function loadPoolResults() {
+      if (!scoreResult || !profile.anzscoCode) {
+        if (!cancelled) setPoolResults({});
+        return;
       }
-    });
-  }, [profile.anzscoCode, profile.targetState, scoreResult]);
+
+      const entries = await Promise.all(
+        VISA_CONFIGS.map(async ({ type, scoreBonus }) => {
+          try {
+            const result = await getPoolRank(type, profile.anzscoCode, scoreResult.totalScore + scoreBonus, null);
+            return [type, result] as const;
+          } catch {
+            return [type, null] as const;
+          }
+        })
+      );
+
+      if (!cancelled) setPoolResults(Object.fromEntries(entries));
+    }
+
+    void loadPoolResults();
+    return () => { cancelled = true; };
+  }, [profile.anzscoCode, scoreResult]);
 
   const score = scoreResult?.totalScore ?? 0;
+  const selectedConfig = VISA_CONFIGS.find(v => v.type === selectedVisa)!;
 
   return (
     <div className="p-5 space-y-5 overflow-y-auto">
@@ -54,14 +68,12 @@ export function ScorePanel({ profile, scoreResult }: Props) {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
           Pool Position (latest round)
         </p>
-        <div className="grid grid-cols-3 gap-3">
-          {VISA_CONFIGS.map(({ type, label, stateKey, color }) => {
-            const state = stateKey ? profile[stateKey] : null;
-            const cardLabel = state ? `${label} · ${state}` : label;
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+          {VISA_CONFIGS.map(({ type, label, color }) => {
             return (
               <button key={type} type="button" onClick={() => setSelectedVisa(type)}>
                 <VisaPositionCard
-                  visaLabel={cardLabel}
+                  visaLabel={label}
                   rankResult={poolResults[type] ?? null}
                   loading={!poolResults[type]}
                   colorClass={`${color} ${selectedVisa === type ? 'ring-1 ring-indigo-500' : ''}`}
@@ -76,8 +88,8 @@ export function ScorePanel({ profile, scoreResult }: Props) {
       {poolResults[selectedVisa] && scoreResult && (
         <PoolChart
           bands={poolResults[selectedVisa]!.bands}
-          userScore={scoreResult.totalScore}
-          visaLabel={VISA_CONFIGS.find(v => v.type === selectedVisa)!.label}
+          userScore={scoreResult.totalScore + selectedConfig.scoreBonus}
+          visaLabel={selectedConfig.label}
         />
       )}
 

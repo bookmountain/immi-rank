@@ -12,7 +12,7 @@ public class CsvParserTests
     public void Parse_ReturnsCorrectRowCount()
     {
         var rows = CsvParser.Parse(_fixturePath);
-        rows.Should().HaveCount(5);
+        rows.Should().HaveCount(6);
     }
 
     [Fact]
@@ -42,10 +42,27 @@ public class CsvParserTests
     public void Parse_Maps491CorrectlyFromSNR()
     {
         var rows = CsvParser.Parse(_fixturePath);
-        var row491 = rows.First(r => r.VisaType == "491");
+        var row491 = rows.First(r => r.VisaType == "491SNR");
         row491.AnzscoCode.Should().Be("233211");
         row491.ScoreBand.Should().Be(75);
         row491.EoiCount.Should().Be(120);
+    }
+
+    [Fact]
+    public void Parse_Maps491FamilySponsoredSeparatelyFromStateNominated()
+    {
+        var rows = CsvParser.Parse(_fixturePath);
+
+        rows.Should().ContainSingle(r => r.VisaType == "491SNR");
+        rows.Should().ContainSingle(r => r.VisaType == "491FSR");
+    }
+
+    [Fact]
+    public void Parse_IgnoresNonSubmittedRows()
+    {
+        var rows = CsvParser.Parse(_fixturePath);
+
+        rows.Should().NotContain(r => r.ScoreBand == 95 && r.EoiCount == 999);
     }
 
     [Fact]
@@ -102,6 +119,6 @@ public class CsvParserTests
         nswRow.EoiCount.Should().Be(120);
 
         var vicRow = rows.First(r => r.State == "VIC");
-        vicRow.VisaType.Should().Be("491");
+        vicRow.VisaType.Should().Be("491SNR");
     }
 }

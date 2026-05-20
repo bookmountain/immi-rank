@@ -17,22 +17,36 @@ public class PoolCacheService(IConnectionMultiplexer redis, AppDbContext db)
         var key = CacheKey(visaType, anzscoCode, state);
         var cached = await _cache.StringGetAsync(key);
         if (cached.HasValue)
-            return JsonSerializer.Deserialize<List<ScoreBandData>>(cached!)!;
+        {
+            var cachedBands = JsonSerializer.Deserialize<List<ScoreBandData>>(cached!)!;
+            if (cachedBands.Count > 0 || state is null)
+                return cachedBands;
+        }
 
         var latestRoundId = await GetLatestRoundIdAsync();
         if (latestRoundId == null) return Array.Empty<ScoreBandData>();
 
-        var bands = await db.PoolSnapshots
-            .Where(s => s.RoundId == latestRoundId
-                     && s.VisaType == visaType
-                     && s.AnzscoCode == anzscoCode
-                     && s.State == state)
-            .OrderBy(s => s.ScoreBand)
-            .Select(s => new ScoreBandData(s.ScoreBand, s.EoiCount))
-            .ToListAsync();
+        var bands = await LoadBandsAsync(latestRoundId.Value, visaType, anzscoCode, state);
 
         await _cache.StringSetAsync(key, JsonSerializer.Serialize(bands), Ttl);
         return bands;
+    }
+
+    private Task<List<ScoreBandData>> LoadBandsAsync(
+        Guid roundId,
+        string visaType,
+        string anzscoCode,
+        string? state)
+    {
+        return db.PoolSnapshots
+            .Where(s => s.RoundId == roundId
+                     && s.VisaType == visaType
+                     && s.AnzscoCode == anzscoCode
+                     && s.State == state)
+            .GroupBy(s => s.ScoreBand)
+            .OrderBy(g => g.Key)
+            .Select(g => new ScoreBandData(g.Key, g.Sum(s => s.EoiCount)))
+            .ToListAsync();
     }
 
     public async Task InvalidateAsync(string visaType, string anzscoCode, string? state)
@@ -59,5 +73,5 @@ public class PoolCacheService(IConnectionMultiplexer redis, AppDbContext db)
     }
 
     private static string CacheKey(string visa, string anzsco, string? state)
-        => $"pool:{visa}:{anzsco}:{state ?? "null"}";
+        => $"pool:v2:{visa}:{anzsco}:{state ?? "null"}";
 }

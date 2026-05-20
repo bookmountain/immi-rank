@@ -17,8 +17,8 @@ public static class ExcelParser
     {
         ["189PTS"] = "189",
         ["190SAS"] = "190",
-        ["491FSR"] = "491",
-        ["491SNR"] = "491",
+        ["491FSR"] = "491FSR",
+        ["491SNR"] = "491SNR",
     };
 
     public static IList<ParsedPoolRow> Parse(string filePath)
@@ -52,11 +52,15 @@ public static class ExcelParser
     private static ParsedPoolRow? ParseRow(IXLRow row, ColumnIndex idx)
     {
         var visaTypeRaw = row.Cell(idx.VisaType).GetString().Trim();
+        var statusRaw = row.Cell(idx.EoiStatus).GetString().Trim();
         var occupationRaw = row.Cell(idx.Occupations).GetString().Trim();
         var pointsRaw = row.Cell(idx.Points).GetString().Trim();
         var countRaw = row.Cell(idx.CountEois).GetString().Trim();
 
         if (string.IsNullOrEmpty(visaTypeRaw) || string.IsNullOrEmpty(occupationRaw))
+            return null;
+
+        if (!statusRaw.Equals("SUBMITTED", StringComparison.OrdinalIgnoreCase))
             return null;
 
         // Extract visa type prefix (e.g., "189PTS" from "189PTS Points-Tested Stream")
@@ -94,26 +98,27 @@ public static class ExcelParser
 
     private static ColumnIndex BuildColumnIndex(List<string> headers)
     {
-        int visaType = -1, occupations = -1, points = -1, countEois = -1, nominatedState = -1;
+        int visaType = -1, eoiStatus = -1, occupations = -1, points = -1, countEois = -1, nominatedState = -1;
 
         for (int i = 0; i < headers.Count; i++)
         {
             var h = headers[i].ToLowerInvariant();
             if (h.Contains("visa type")) visaType = i + 1; // ClosedXML is 1-based
+            else if (h.Contains("eoi status")) eoiStatus = i + 1;
             else if (h.Contains("occupation")) occupations = i + 1;
             else if (h == "points") points = i + 1;
             else if (h.Contains("count")) countEois = i + 1;
             else if (h.Contains("nominated state") || h.Contains("state")) nominatedState = i + 1;
         }
 
-        if (visaType < 0 || occupations < 0 || points < 0 || countEois < 0)
+        if (visaType < 0 || eoiStatus < 0 || occupations < 0 || points < 0 || countEois < 0)
             throw new InvalidOperationException(
-                $"Missing required columns. Found: VisaType={visaType}, Occupations={occupations}, Points={points}, CountEOIs={countEois}. " +
+                $"Missing required columns. Found: VisaType={visaType}, EoiStatus={eoiStatus}, Occupations={occupations}, Points={points}, CountEOIs={countEois}. " +
                 $"Headers: [{string.Join(", ", headers)}]");
 
-        return new ColumnIndex(visaType, occupations, points, countEois, nominatedState);
+        return new ColumnIndex(visaType, eoiStatus, occupations, points, countEois, nominatedState);
     }
 
     private record ColumnIndex(
-        int VisaType, int Occupations, int Points, int CountEois, int NominatedState);
+        int VisaType, int EoiStatus, int Occupations, int Points, int CountEois, int NominatedState);
 }

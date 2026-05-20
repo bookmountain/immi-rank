@@ -353,6 +353,8 @@ erDiagram
 docker compose up -d
 ```
 
+This project uses the shared Postgres container named `shared-postgres`, exposed on host port `5433` with the `postgres/postgres` local credentials. `docker compose up -d` starts only the project Redis and Elasticsearch services.
+
 Wait ~15 seconds for Elasticsearch, then verify:
 
 ```bash
@@ -362,12 +364,10 @@ curl -s http://localhost:9200/_cluster/health | grep status
 
 ### 2. Run database migrations
 
-The compose setup creates the database automatically (`immirank` / `immirank` / `immirank`).
-
-If reusing an old Postgres volume where the `immirank` role doesn't exist, create it manually:
+Create the app database in `shared-postgres` if it does not already exist:
 
 ```bash
-docker exec -it immi-rank-postgres-1 psql -U immirank -d immirank
+docker exec shared-postgres psql -U postgres -d postgres -c 'CREATE DATABASE immirank;'
 ```
 
 Apply migrations:

@@ -129,41 +129,34 @@ app.MapPost("/admin/seed-pool", async (AppDbContext db) =>
     foreach (var occ in occupations)
     {
         var visaTypes = new List<string> { "189" };
-        if (occ.OnStsol || occ.OnMltssl) { visaTypes.Add("190"); visaTypes.Add("491"); }
+        if (occ.OnStsol || occ.OnMltssl) { visaTypes.Add("190"); visaTypes.Add("491SNR"); visaTypes.Add("491FSR"); }
 
         foreach (var visa in visaTypes)
         {
-            var states = visa == "189"
-                ? new string?[] { null }
-                : new string?[] { "NSW", "VIC", "QLD", "SA", "WA" };
-
-            foreach (var state in states)
+            // Realistic bell-curve-ish distribution peaking around 70-80
+            var bandCounts = new (int band, int baseCount)[]
             {
-                // Realistic bell-curve-ish distribution peaking around 70-80
-                var bandCounts = new (int band, int baseCount)[]
-                {
-                    (65, rng.Next(80, 300)),
-                    (70, rng.Next(200, 600)),
-                    (75, rng.Next(150, 500)),
-                    (80, rng.Next(100, 350)),
-                    (85, rng.Next(50, 200)),
-                    (90, rng.Next(20, 100)),
-                    (95, rng.Next(5, 40)),
-                    (100, rng.Next(1, 15)),
-                };
+                (65, rng.Next(80, 300)),
+                (70, rng.Next(200, 600)),
+                (75, rng.Next(150, 500)),
+                (80, rng.Next(100, 350)),
+                (85, rng.Next(50, 200)),
+                (90, rng.Next(20, 100)),
+                (95, rng.Next(5, 40)),
+                (100, rng.Next(1, 15)),
+            };
 
-                foreach (var (band, count) in bandCounts)
+            foreach (var (band, count) in bandCounts)
+            {
+                db.PoolSnapshots.Add(new ImmiRank.Data.Entities.PoolSnapshot
                 {
-                    db.PoolSnapshots.Add(new ImmiRank.Data.Entities.PoolSnapshot
-                    {
-                        RoundId = round.Id,
-                        VisaType = visa,
-                        AnzscoCode = occ.Code,
-                        State = state,
-                        ScoreBand = band,
-                        EoiCount = count
-                    });
-                }
+                    RoundId = round.Id,
+                    VisaType = visa,
+                    AnzscoCode = occ.Code,
+                    State = null,
+                    ScoreBand = band,
+                    EoiCount = count
+                });
             }
         }
     }

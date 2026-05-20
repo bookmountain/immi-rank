@@ -27,8 +27,8 @@ public static class CsvParser
     {
         ["189PTS"] = "189",
         ["190SAS"] = "190",
-        ["491FSR"] = "491",
-        ["491SNR"] = "491",
+        ["491FSR"] = "491FSR",
+        ["491SNR"] = "491SNR",
     };
 
     public static IList<ParsedPoolRow> Parse(string filePath)
@@ -61,9 +61,13 @@ public static class CsvParser
         if (fields.Length <= idx.MaxIndex) return null;
 
         var visaTypeRaw = fields[idx.VisaType].Trim();
+        var statusRaw = fields[idx.EoiStatus].Trim();
         var occupationRaw = fields[idx.Occupations].Trim();
         var pointsRaw = fields[idx.Points].Trim();
         var countRaw = fields[idx.CountEois].Trim();
+
+        if (!statusRaw.Equals("SUBMITTED", StringComparison.OrdinalIgnoreCase))
+            return null;
 
         // Extract visa type prefix (e.g., "189PTS" from "189PTS Points-Tested Stream")
         var visaPrefix = visaTypeRaw.Split(' ', 2)[0];
@@ -100,30 +104,31 @@ public static class CsvParser
 
     private static ColumnIndex BuildColumnIndex(string[] headers)
     {
-        int visaType = -1, occupations = -1, points = -1, countEois = -1, nominatedState = -1;
+        int visaType = -1, eoiStatus = -1, occupations = -1, points = -1, countEois = -1, nominatedState = -1;
 
         for (int i = 0; i < headers.Length; i++)
         {
             var h = headers[i].Trim().ToLowerInvariant();
             if (h.Contains("visa type")) visaType = i;
+            else if (h.Contains("eoi status")) eoiStatus = i;
             else if (h.Contains("occupation") && !h.Contains("group")) occupations = i;
             else if (h == "points") points = i;
             else if (h.Contains("count")) countEois = i;
             else if (h.Contains("nominated state") || h.Contains("state")) nominatedState = i;
         }
 
-        if (visaType < 0 || occupations < 0 || points < 0 || countEois < 0)
+        if (visaType < 0 || eoiStatus < 0 || occupations < 0 || points < 0 || countEois < 0)
             throw new InvalidOperationException(
-                $"Missing required CSV columns. Found: VisaType={visaType}, Occupations={occupations}, Points={points}, CountEOIs={countEois}. " +
+                $"Missing required CSV columns. Found: VisaType={visaType}, EoiStatus={eoiStatus}, Occupations={occupations}, Points={points}, CountEOIs={countEois}. " +
                 $"Headers: [{string.Join(", ", headers)}]");
 
-        return new ColumnIndex(visaType, occupations, points, countEois, nominatedState);
+        return new ColumnIndex(visaType, eoiStatus, occupations, points, countEois, nominatedState);
     }
 
     private record ColumnIndex(
-        int VisaType, int Occupations, int Points, int CountEois, int NominatedState)
+        int VisaType, int EoiStatus, int Occupations, int Points, int CountEois, int NominatedState)
     {
-        public int MaxIndex => new[] { VisaType, Occupations, Points, CountEois, NominatedState }
+        public int MaxIndex => new[] { VisaType, EoiStatus, Occupations, Points, CountEois, NominatedState }
             .Where(i => i >= 0).Max();
     }
 

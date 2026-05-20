@@ -167,7 +167,7 @@ public class SkillSelectScraperJob(
 
     private async Task IngestAsync(string excelPath)
     {
-        var rows = ExcelParser.Parse(excelPath);
+        var rows = PoolSnapshotRows.Consolidate(ExcelParser.Parse(excelPath));
         if (rows.Count == 0)
             throw new InvalidOperationException("Parsed Excel had no data rows — aborting ingest");
 
@@ -188,12 +188,19 @@ public class SkillSelectScraperJob(
         var existingSnapshots = await db.PoolSnapshots
             .Where(s => s.RoundId == round.Id)
             .ToListAsync();
-        var existingIndex = existingSnapshots.ToDictionary(
-            s => (s.VisaType, s.AnzscoCode, s.ScoreBand, s.State));
+        var existingGroups = existingSnapshots
+            .GroupBy(s => (s.VisaType, s.AnzscoCode, s.State, s.ScoreBand))
+            .ToList();
+        var existingIndex = existingGroups.ToDictionary(g => g.Key, g => g.First());
+
+        var duplicateSnapshots = existingGroups
+            .SelectMany(g => g.Skip(1))
+            .ToList();
+        db.PoolSnapshots.RemoveRange(duplicateSnapshots);
 
         foreach (var row in rows)
         {
-            if (existingIndex.TryGetValue((row.VisaType, row.AnzscoCode, row.ScoreBand, row.State), out var snap))
+            if (existingIndex.TryGetValue((row.VisaType, row.AnzscoCode, row.State, row.ScoreBand), out var snap))
                 snap.EoiCount = row.EoiCount;
             else
                 db.PoolSnapshots.Add(new PoolSnapshot

@@ -84,8 +84,8 @@ namespace ImmiRank.Data.Migrations
 
                     b.Property<string>("VisaType")
                         .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
                         .HasColumnName("visa_type");
 
                     b.HasKey("Id")
@@ -159,8 +159,8 @@ namespace ImmiRank.Data.Migrations
 
                     b.Property<string>("VisaType")
                         .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
                         .HasColumnName("visa_type");
 
                     b.HasKey("Id")
